@@ -1,0 +1,1491 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="WithMe — A platform that fights loneliness by matching you with one real person and a circle of five, built around what you're actually going through.">
+<meta property="og:title" content="WithMe — You were never meant to go through life alone">
+<meta property="og:description" content="Real human connection. One buddy. A circle of five. Built around what you're actually going through.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#5a6abf">
+<title>WithMe — You were never meant to go through life alone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Karla:wght@300;400;500&family=Caveat:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+
+<style>
+/* ══════════════════════════════════════
+   RESET & TOKENS
+══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+img,video{max-width:100%;display:block}
+
+:root{
+  --bg:#f5f0e8; --bg2:#ece5d8; --bg3:#e2d9ca; --bg-card:#faf7f2;
+  --ink:#1e1a14; --ink2:#4c4640; --ink3:#938d86;
+  --indigo:#5a6abf; --indigo-lt:#9daad6; --indigo-dim:#eaecf8;
+  --warm:#d97c52; --warm-lt:#f0a882; --warm-dim:#fceee5;
+  --border:rgba(28,22,14,.1); --border2:rgba(28,22,14,.06); --shadow:rgba(28,22,14,.08);
+  --r-sm:10px; --r-md:18px; --r-lg:24px; --r-xl:36px;
+  /* fluid spacing */
+  --sp1:clamp(.5rem,1vw,.75rem);
+  --sp2:clamp(.75rem,1.5vw,1rem);
+  --sp3:clamp(1rem,2vw,1.5rem);
+  --sp4:clamp(1.5rem,3vw,2.5rem);
+  --sp5:clamp(2rem,4vw,4rem);
+  --sp6:clamp(3.5rem,7vw,7rem);
+  /* fluid type */
+  --t-xs:clamp(.7rem,1.2vw,.78rem);
+  --t-sm:clamp(.82rem,1.4vw,.92rem);
+  --t-md:clamp(.95rem,1.6vw,1.05rem);
+  --t-lg:clamp(1.05rem,1.8vw,1.2rem);
+  --t-xl:clamp(1.3rem,2.2vw,1.6rem);
+  --t-h3:clamp(1.5rem,2.8vw,2rem);
+  --t-h2:clamp(2rem,4.5vw,3.8rem);
+  --t-h1:clamp(2.8rem,7.5vw,6.5rem);
+}
+
+
+/* ══ SMOOTH THEME (colour only, never transforms) ══ */
+html{background:var(--bg);scroll-behavior:smooth;}
+*,*::before,*::after{
+  transition-property:background-color,border-color,color,box-shadow,fill,opacity;
+  transition-duration:.55s;
+  transition-timing-function:cubic-bezier(.4,0,.2,1);
+}
+a,button,.feat-card,.story-card,.prob-card,.val-card,.fc,.how-step,.what-card{
+  transition:
+    background-color .55s cubic-bezier(.4,0,.2,1),
+    border-color     .55s cubic-bezier(.4,0,.2,1),
+    color            .55s cubic-bezier(.4,0,.2,1),
+    box-shadow       .55s cubic-bezier(.4,0,.2,1),
+    transform        .3s  cubic-bezier(.34,1.56,.64,1);
+}
+
+body{
+  font-family:'Karla',sans-serif;
+  background:var(--bg); color:var(--ink);
+  overflow-x:hidden; cursor:none;
+  font-size:var(--t-md); line-height:1.65;
+}
+/* touch devices — restore cursor */
+@media(hover:none){body{cursor:auto;}}
+
+/* ══ GRAIN ══ */
+body::after{
+  content:'';position:fixed;inset:0;z-index:8000;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+/* ══ PAGE VEIL ══ */
+#page-veil{
+  position:fixed;inset:0;z-index:7000;background:var(--bg);pointer-events:none;
+  transform-origin:top;
+  animation:veilOut 1s cubic-bezier(.76,0,.24,1) .05s forwards;
+}
+@keyframes veilOut{0%{transform:scaleY(1)}100%{transform:scaleY(0)}}
+
+/* ══ LOADING SCREEN ══ */
+#loading-screen{
+  position:fixed;inset:0;z-index:8500;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  animation:fadeOutLoad 1.2s cubic-bezier(.76,0,.24,1) 2.5s forwards;
+  pointer-events:none;
+  overflow:hidden;
+}
+@keyframes fadeOutLoad{0%{opacity:1}100%{opacity:0;display:none}}
+
+.loader-container{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5rem;
+  z-index:1;
+}
+
+/* Animated background lines */
+.loader-bg-line{
+  position:absolute;width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);
+}
+.line-1{top:30%;animation:slideIn 2s ease-in-out infinite;}
+.line-2{top:50%;animation:slideIn 2s ease-in-out infinite .3s;}
+.line-3{top:70%;animation:slideIn 2s ease-in-out infinite .6s;}
+@keyframes slideIn{0%{transform:translateX(-100%);opacity:0}50%{opacity:1}100%{transform:translateX(100%);opacity:0}}
+
+/* Main loader circle */
+.loader-circle{
+  position:relative;width:100px;height:100px;
+}
+.circle-outer{
+  position:absolute;width:100%;height:100%;border:2px solid transparent;border-top:2px solid var(--indigo);border-right:2px solid var(--warm);border-radius:50%;
+  animation:rotateCircle 3s linear infinite;
+}
+.circle-middle{
+  position:absolute;width:70px;height:70px;top:15px;left:15px;
+  border:2px solid transparent;border-bottom:2px solid var(--warm);border-left:2px solid var(--indigo);border-radius:50%;
+  animation:rotateCircleReverse 2.5s linear infinite;
+}
+.circle-inner{
+  position:absolute;width:40px;height:40px;top:30px;left:30px;
+  border:2px solid var(--indigo);border-radius:50%;
+  animation:pulseCircle 1.5s ease-in-out infinite;
+}
+@keyframes rotateCircle{to{transform:rotate(360deg)}}
+@keyframes rotateCircleReverse{to{transform:rotate(-360deg)}}
+@keyframes pulseCircle{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.2);opacity:1}}
+
+/* Text animation */
+.loader-text{
+  font-family:'Cormorant Garamond',serif;font-size:var(--t-h3);color:var(--ink);
+  letter-spacing:.12em;text-transform:uppercase;font-weight:300;
+  position:relative;overflow:hidden;
+}
+.text-inner{
+  display:inline-block;animation:textSlideUp .8s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes textSlideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Tagline animation */
+.loader-tagline{
+  font-family:'Karla',sans-serif;font-size:var(--t-md);color:var(--ink2);
+  letter-spacing:.05em;font-weight:300;
+  position:relative;overflow:hidden;max-width:320px;text-align:center;line-height:1.6;
+  margin-top:.5rem;
+}
+.tagline-inner{
+  display:inline-block;animation:textSlideUp .8s cubic-bezier(.34,1.56,.64,1) .2s backwards;
+}
+
+/* Progress bar */
+.loader-progress{
+  width:120px;height:2px;background:var(--border);border-radius:2px;overflow:hidden;
+  position:relative;
+}
+.progress-bar{
+  height:100%;background:linear-gradient(90deg,var(--indigo),var(--warm));border-radius:2px;
+  animation:progressFill 2.5s cubic-bezier(.25,.46,.45,.94) forwards;
+}
+@keyframes progressFill{0%{width:0}100%{width:100%}}
+
+/* Floating particles */
+.particle{
+  position:absolute;width:4px;height:4px;background:var(--indigo);border-radius:50%;
+  animation:floatParticle 3s ease-in-out infinite;
+}
+.particle:nth-child(1){top:20%;left:10%;animation-delay:0s;}
+.particle:nth-child(2){top:60%;right:15%;background:var(--warm);animation-delay:.5s;}
+.particle:nth-child(3){top:40%;right:10%;animation-delay:1s;}
+.particle:nth-child(4){top:70%;left:20%;background:var(--warm);animation-delay:1.5s;}
+@keyframes floatParticle{0%,100%{transform:translate(0,0) scale(1);opacity:.3}50%{transform:translate(20px,-20px) scale(1.5);opacity:1}}
+
+/* ══ CUSTOM CURSOR ══ */
+#cur,#cur-ring,#cur-trail{position:fixed;pointer-events:none;will-change:transform;z-index:9999;}
+#cur{
+  width:12px;height:12px;background:var(--indigo);border-radius:50%;
+  mix-blend-mode:multiply;
+  transition:width .25s,height .25s,border-radius .25s,background .55s cubic-bezier(.4,0,.2,1) !important;
+}
+
+#cur-ring{
+  z-index:9998;width:40px;height:40px;
+  border:1.5px solid var(--indigo);border-radius:50%;opacity:.3;
+  transition:width .3s,height .3s,border-color .55s cubic-bezier(.4,0,.2,1),opacity .3s !important;
+}
+#cur-trail{
+  z-index:9997;width:5px;height:5px;
+  background:var(--warm);border-radius:50%;opacity:.5;
+}
+@media(hover:none){#cur,#cur-ring,#cur-trail{display:none;}}
+
+/* ══ NAV ══ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1.1rem clamp(1.25rem,4vw,3.5rem);
+  background:rgba(245,240,232,0.5);
+}
+nav.scrolled{
+  background:color-mix(in srgb,var(--bg) 44%,transparent);
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 2px 20px var(--shadow);
+}
+.nav-logo{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(1.3rem,2.5vw,1.65rem);font-weight:500;letter-spacing:-.02em;
+  color:var(--ink);text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.nav-logo svg{width:clamp(24px,3vw,30px);height:auto;flex-shrink:0;}
+.nav-logo em{font-style:italic;color:var(--indigo);}
+.nav-right{display:flex;align-items:center;gap:clamp(.75rem,2vw,1.75rem);}
+
+/* desktop links */
+.nav-links{display:flex;gap:clamp(1rem,2.5vw,2.5rem);}
+.nav-links a{
+  font-size:var(--t-xs);font-weight:400;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--ink3);text-decoration:none;position:relative;padding-bottom:2px;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:var(--indigo);transform:scaleX(0);transform-origin:left;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1) !important;
+}
+.nav-links a:hover{color:var(--ink);}
+.nav-links a:hover::after{transform:scaleX(1);}
+
+/* CTA button */
+.nav-cta{
+  background:var(--ink);color:var(--bg) !important;
+  padding:.6rem clamp(.9rem,2vw,1.5rem);border-radius:100px;
+  font-size:var(--t-xs);font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+  text-decoration:none;position:relative;overflow:hidden;white-space:nowrap;
+}
+.nav-cta::before{
+  content:'';position:absolute;inset:0;background:var(--indigo);border-radius:100px;
+  transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.34,1.2,.64,1) !important;
+}
+.nav-cta:hover::before{transform:translateY(0);}
+.nav-cta span{position:relative;z-index:1;}
+
+/* hamburger */
+.hamburger{
+  display:none;flex-direction:column;justify-content:center;gap:5px;
+  width:40px;height:40px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;cursor:pointer;padding:9px;
+}
+.hamburger span{
+  display:block;width:100%;height:2px;background:var(--ink);border-radius:2px;
+  transition:transform .35s,opacity .35s,background .55s !important;
+}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+/* mobile drawer */
+.mobile-drawer{
+  position:fixed;inset:0;top:0;z-index:499;
+  background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;
+  transform:translateX(100%);opacity:0;
+  transition:transform .4s cubic-bezier(.76,0,.24,1),opacity .4s !important;
+  pointer-events:none;
+}
+.mobile-drawer.open{transform:translateX(0);opacity:1;pointer-events:all;}
+.mobile-drawer a{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(2rem,8vw,3rem);font-style:italic;font-weight:300;
+  color:var(--ink);text-decoration:none;
+  transition:color .2s !important;
+}
+.mobile-drawer a:hover{color:var(--indigo);}
+.mobile-drawer .drawer-close{
+  position:absolute;top:1.5rem;right:1.5rem;
+  font-size:1.5rem;background:none;border:none;cursor:pointer;color:var(--ink3);
+}
+
+/* ══ HERO ══ */
+.hero{
+  min-height:100svh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:clamp(7rem,12vw,10rem) clamp(1.25rem,5vw,3.5rem) clamp(3rem,5vw,5rem);
+  text-align:center;position:relative;overflow:hidden;
+}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);will-change:transform;pointer-events:none;}
+.blob1{width:clamp(280px,45vw,550px);height:clamp(280px,45vw,550px);top:-15%;left:-12%;background:radial-gradient(circle,rgba(217,124,82,.16),transparent 65%);animation:blobDrift 9s ease-in-out infinite;}
+.blob2{width:clamp(320px,50vw,650px);height:clamp(320px,50vw,650px);bottom:-20%;right:-15%;background:radial-gradient(circle,rgba(90,106,191,.14),transparent 65%);animation:blobDrift 11s ease-in-out infinite reverse 1s;}
+.blob3{width:clamp(180px,28vw,350px);height:clamp(180px,28vw,350px);top:40%;left:58%;background:radial-gradient(circle,rgba(217,124,82,.09),transparent 65%);animation:blobDrift 7s ease-in-out infinite 3s;}
+@keyframes blobDrift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(30px,-20px) scale(1.05)}66%{transform:translate(-20px,15px) scale(.95)}}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:12px;
+  font-size:var(--t-xs);letter-spacing:.2em;text-transform:uppercase;color:var(--ink3);
+  margin-bottom:clamp(1.5rem,3vw,2.5rem);
+  opacity:0;animation:fadeSlide .8s .1s cubic-bezier(.16,1,.3,1) forwards;
+}
+.eyebrow-dot{width:5px;height:5px;border-radius:50%;background:var(--warm);display:inline-block;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+h1{
+  font-family:'Cormorant Garamond',serif;
+  font-size:var(--t-h1);font-weight:300;line-height:1.06;letter-spacing:-.03em;color:var(--ink);
+  position:relative;z-index:1;
+}
+h1 em{font-style:italic;color:var(--indigo);position:relative;display:inline-block;}
+h1 em::after{
+  content:'';position:absolute;bottom:clamp(3px,1vw,7px);left:0;right:0;
+  height:2px;background:var(--warm);border-radius:2px;
+  transform:scaleX(0);transform-origin:left;
+  animation:lineGrow .8s 1.4s cubic-bezier(.16,1,.3,1) forwards !important;
+}
+@keyframes lineGrow{to{transform:scaleX(1)}}
+
+.word-reveal{display:inline-block;overflow:hidden;vertical-align:bottom;}
+.word-inner{display:inline-block;transform:translateY(110%);opacity:0;animation:wordUp .9s cubic-bezier(.16,1,.3,1) forwards;}
+@keyframes wordUp{to{transform:translateY(0);opacity:1}}
+
+.hero-annot{
+  font-family:'Caveat',cursive;font-size:clamp(1.1rem,2vw,1.4rem);color:var(--warm);
+  transform:rotate(-1.5deg);display:inline-block;margin-bottom:clamp(1rem,2vw,2rem);
+  opacity:0;animation:fadeSlide .8s .95s cubic-bezier(.16,1,.3,1) forwards;
+}
+.hero-sub{
+  font-size:var(--t-lg);font-weight:300;color:var(--ink2);
+  max-width:min(500px,90vw);margin:0 auto clamp(2rem,4vw,3rem);line-height:1.8;
+  opacity:0;animation:fadeSlide .8s 1.05s cubic-bezier(.16,1,.3,1) forwards;
+}
+.hero-actions{
+  display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;
+  margin-bottom:clamp(2.5rem,5vw,4rem);
+  opacity:0;animation:fadeSlide .8s 1.2s cubic-bezier(.16,1,.3,1) forwards;
+}
+.hero-cards{
+  display:flex;gap:clamp(.75rem,2vw,1.25rem);justify-content:center;flex-wrap:wrap;
+  position:relative;z-index:1;
+  opacity:0;animation:fadeSlide .8s 1.35s cubic-bezier(.16,1,.3,1) forwards;
+}
+
+/* floating cards */
+.fc{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:clamp(1rem,2vw,1.25rem) clamp(1.1rem,2vw,1.4rem);
+  max-width:clamp(170px,22vw,225px);text-align:left;
+  position:relative;box-shadow:0 4px 24px var(--shadow);
+}
+.fc:nth-child(1){transform:rotate(-1.5deg);}
+.fc:nth-child(2){transform:rotate(.5deg) translateY(-6px);}
+.fc:nth-child(3){transform:rotate(1.5deg);}
+.fc:hover{transform:rotate(0) translateY(-10px) scale(1.02) !important;border-color:var(--indigo);}
+.fc::before{
+  content:attr(data-label);position:absolute;top:-11px;left:14px;
+  background:var(--warm);color:#fff;
+  font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 10px;border-radius:100px;
+}
+.fc-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.fc-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;flex-shrink:0;}
+.fc-name{font-size:12px;font-weight:500;color:var(--ink);}
+.fc-dot{width:7px;height:7px;border-radius:50%;background:#5cb88a;margin-left:auto;animation:pulse 2s infinite;}
+.fc-ago{font-size:10px;color:var(--ink3);}
+.fc-prompt{font-family:'Caveat',cursive;font-size:12px;color:var(--indigo);margin-bottom:6px;}
+.fc-msg{font-size:12px;font-weight:300;color:var(--ink2);line-height:1.55;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* ══ MARQUEE ══ */
+.mq-strip{background:var(--indigo);padding:.8rem 0;overflow:hidden;display:flex;}
+.mq-track{display:flex;gap:2.5rem;flex-shrink:0;white-space:nowrap;animation:mq 28s linear infinite;}
+.mq-item{font-family:'Cormorant Garamond',serif;font-size:var(--t-lg);font-style:italic;font-weight:300;color:rgba(255,255,255,.65);flex-shrink:0;display:flex;align-items:center;gap:1.5rem;}
+.mq-item::after{content:'✦';opacity:.3;font-style:normal;font-size:.65rem;}
+@keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ══ SECTION ══ */
+section{padding:var(--sp6) clamp(1.25rem,5vw,3.5rem);}
+.container{max-width:min(1120px,94vw);margin:0 auto;}
+.s-label{font-size:var(--t-xs);font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--warm);margin-bottom:1.25rem;display:flex;align-items:center;gap:12px;}
+.s-label::before{content:'';width:28px;height:1px;background:var(--warm);}
+.s-title{font-family:'Cormorant Garamond',serif;font-size:var(--t-h2);font-weight:300;line-height:1.1;letter-spacing:-.025em;color:var(--ink);margin-bottom:1.25rem;}
+.s-title em{font-style:italic;color:var(--indigo);}
+.s-sub{font-size:var(--t-md);font-weight:300;color:var(--ink2);line-height:1.8;max-width:500px;}
+
+/* ══ BUTTONS ══ */
+.btn-main{
+  background:var(--ink);color:var(--bg);
+  padding:clamp(.85rem,1.5vw,1rem) clamp(1.75rem,3vw,2.8rem);border-radius:100px;
+  font-family:'Karla',sans-serif;font-size:var(--t-sm);font-weight:500;letter-spacing:.07em;text-transform:uppercase;
+  text-decoration:none;border:none;cursor:pointer;position:relative;overflow:hidden;
+}
+.btn-main::before{content:'';position:absolute;inset:0;background:var(--indigo);border-radius:100px;transform:translateY(101%);transition:transform .35s cubic-bezier(.34,1.2,.64,1) !important;}
+.btn-main:hover::before{transform:translateY(0);}
+.btn-main span{position:relative;z-index:1;}
+.btn-ghost{
+  color:var(--ink2);padding:clamp(.85rem,1.5vw,1rem) clamp(1.25rem,2vw,1.75rem);border-radius:100px;
+  font-family:'Karla',sans-serif;font-size:var(--t-sm);font-weight:400;
+  text-decoration:none;border:1px solid var(--border);background:transparent;cursor:pointer;
+}
+.btn-ghost:hover{color:var(--ink);border-color:var(--ink2);transform:translateY(-3px);}
+
+/* ══ WHAT IS WITHME ══ */
+.what{background:var(--bg);}
+.what-intro{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,5vw,5rem);align-items:center;margin-bottom:var(--sp5);}
+.what-big{font-family:'Cormorant Garamond',serif;font-size:var(--t-h2);font-weight:300;line-height:1.15;letter-spacing:-.025em;color:var(--ink);}
+.what-big em{font-style:italic;color:var(--indigo);}
+.what-big strong{font-weight:500;}
+.what-annot{font-family:'Caveat',cursive;font-size:clamp(1.1rem,2vw,1.35rem);color:var(--warm);transform:rotate(-1.5deg);display:inline-block;margin-bottom:1rem;}
+.what-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;}
+.what-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp4);
+  position:relative;overflow:hidden;
+}
+.what-card::after{
+  content:'';position:absolute;top:-50%;left:-75%;width:50%;height:200%;
+  background:transparent;
+  transform:skewX(-20deg);
+  transition:left .6s ease !important;
+}
+.what-card:hover::after{left:120%;}
+.what-card:hover{transform:translateY(-8px);border-color:var(--indigo);box-shadow:0 12px 32px var(--shadow);}
+.what-icon{font-size:1.8rem;margin-bottom:1rem;display:block;transition:transform .35s cubic-bezier(.34,1.56,.64,1) !important;}
+.what-card:hover .what-icon{transform:translateY(-8px);}
+.what-card h3{font-family:'Cormorant Garamond',serif;font-size:var(--t-xl);font-weight:400;color:var(--ink);margin-bottom:.6rem;}
+.what-card p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.75;}
+.what-not{
+  background:var(--bg2);border-radius:var(--r-lg);padding:var(--sp4);margin-top:var(--sp4);
+  display:grid;grid-template-columns:1fr 1fr;gap:var(--sp4);align-items:center;
+}
+.not-title{font-family:'Cormorant Garamond',serif;font-size:var(--t-h3);font-weight:300;color:var(--ink);line-height:1.2;}
+.not-title em{font-style:italic;color:var(--warm);}
+.not-list{display:flex;flex-direction:column;gap:.75rem;}
+.not-item{display:flex;align-items:flex-start;gap:10px;font-size:var(--t-sm);font-weight:300;color:var(--ink2);}
+.not-x{color:var(--warm);font-weight:500;flex-shrink:0;}
+.not-check{color:var(--indigo);font-weight:500;flex-shrink:0;}
+
+/* ══ PROBLEM ══ */
+.problem{background:var(--bg2);}
+.problem-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(2.5rem,5vw,5rem);align-items:center;}
+.prob-annot{font-family:'Caveat',cursive;font-size:1.15rem;color:var(--warm);transform:rotate(-2deg);display:inline-block;margin-bottom:1.25rem;}
+.prob-cards{display:flex;flex-direction:column;gap:1.1rem;}
+.prob-card{
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--r-md);padding:clamp(1.25rem,2.5vw,1.6rem) 1.75rem;
+  display:flex;gap:1.25rem;align-items:flex-start;
+  position:relative;overflow:hidden;
+}
+.prob-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:transparent;
+  transform:scaleY(0);transform-origin:bottom;
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1) !important;
+}
+.prob-card:hover{transform:translateX(7px) translateY(-6px);border-color:rgba(217,124,82,.25);box-shadow:0 12px 28px var(--shadow);}
+.prob-card:hover::before{transform:scaleY(1);}
+.prob-n{font-family:'Cormorant Garamond',serif;font-size:3rem;font-style:italic;font-weight:300;color:var(--border);line-height:1;flex-shrink:0;min-width:48px;}
+.prob-body h3{font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.4rem;}
+.prob-body p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.72;}
+
+/* ══ HOW IT WORKS ══ */
+.how{background:var(--bg);}
+.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:var(--r-lg);overflow:hidden;margin-top:var(--sp5);}
+.how-step{background:var(--bg);padding:clamp(1.5rem,3vw,2.5rem) clamp(1.1rem,2.5vw,1.75rem);position:relative;overflow:hidden;}
+.how-step::after{content:'';position:absolute;inset:0;background:transparent;opacity:0;transition:opacity .35s !important;}
+.how-step:hover{background:var(--bg2);}
+.how-step:hover::after{opacity:0;}
+.step-n{font-family:'Cormorant Garamond',serif;font-size:5rem;font-weight:300;font-style:italic;color:var(--border);line-height:1;margin-bottom:1.1rem;transition:color .4s !important;}
+.how-step:hover .step-n{color:var(--indigo-lt);}
+.step-tag{display:inline-block;margin-bottom:.9rem;font-size:var(--t-xs);letter-spacing:.12em;text-transform:uppercase;padding:3px 10px;border-radius:100px;background:var(--indigo-dim);color:var(--indigo);}
+.how-step h3{font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.5rem;}
+.how-step p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.7;}
+
+/* ══ FEATURES ══ */
+.features{background:var(--bg-card);}
+.feat-bento{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-top:var(--sp5);}
+.feat-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:var(--sp4);
+  position:relative;overflow:hidden;
+}
+.feat-card::after{content:'';position:absolute;top:-50%;left:-75%;width:50%;height:200%;background:transparent;transform:skewX(-20deg);transition:left .6s ease !important;}
+.feat-card:hover::after{left:120%;}
+.feat-card:hover{transform:translateY(-8px);border-color:var(--indigo);background:var(--bg);box-shadow:0 16px 40px var(--shadow);}
+.feat-card.span2{grid-column:span 2;}
+.feat-card.dark{background:var(--bg3);border-color:var(--border);}
+.feat-card.dark:hover{background:color-mix(in srgb,var(--indigo-dim) 60%,var(--bg3) 40%);border-color:var(--indigo);}
+.feat-card.warm{background:var(--warm-dim);border-color:rgba(217,124,82,.18);}
+.feat-card.warm:hover{border-color:var(--warm);}
+.feat-icon{font-size:1.9rem;margin-bottom:1.1rem;display:block;transition:transform .35s cubic-bezier(.34,1.56,.64,1) !important;}
+.feat-card:hover .feat-icon{transform:translateY(-8px);}
+.feat-tag{display:inline-block;margin-bottom:.9rem;font-size:var(--t-xs);letter-spacing:.12em;text-transform:uppercase;padding:3px 11px;border-radius:100px;}
+.feat-card h3{font-family:'Cormorant Garamond',serif;font-size:var(--t-xl);font-weight:400;letter-spacing:-.01em;color:var(--ink);margin-bottom:.65rem;}
+.feat-card p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.75;}
+.feat-hw{font-family:'Caveat',cursive;font-size:1.05rem;color:var(--warm);margin-top:.9rem;transform:rotate(-1deg);display:inline-block;}
+.feat-quote{font-family:'Cormorant Garamond',serif;font-size:1.05rem;font-style:italic;color:var(--ink);line-height:1.65;margin-top:1rem;padding-left:1rem;border-left:2px solid var(--warm);}
+
+/* ══ STORIES ══ */
+.stories{background:var(--bg2);}
+.stories-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;margin-top:var(--sp5);}
+.story-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp4);position:relative;overflow:hidden;}
+.story-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:transparent;transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.16,1,.3,1) !important;}
+.story-card:hover{transform:translateY(-6px);box-shadow:0 24px 60px var(--shadow);}
+.story-card:hover::before{transform:scaleX(0);}
+.story-av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;margin-bottom:1.2rem;position:relative;}
+.story-av::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px dashed var(--border);animation:spinSlow 12s linear infinite;}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+.story-card h3{font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:2px;}
+.story-sub{font-size:var(--t-xs);color:var(--ink3);margin-bottom:.9rem;}
+.story-card p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.75;}
+.story-tag{margin-top:1.1rem;display:inline-block;font-family:'Caveat',cursive;font-size:1rem;color:var(--indigo);background:var(--indigo-dim);padding:3px 14px;border-radius:100px;}
+
+/* ══ QUOTES ══ */
+.quotes-band{background:var(--bg3);padding:var(--sp6) clamp(1.25rem,5vw,3.5rem);}
+.quotes-inner{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1.5rem,3vw,3rem);}
+.q-mark{font-family:'Cormorant Garamond',serif;font-size:5.5rem;font-style:italic;font-weight:300;color:rgba(90,106,191,.15);line-height:.75;margin-bottom:.9rem;}
+.q-card blockquote{font-family:'Cormorant Garamond',serif;font-size:var(--t-xl);font-style:italic;font-weight:300;color:var(--ink);line-height:1.6;margin-bottom:1rem;}
+.q-div{width:28px;height:1.5px;background:var(--warm);margin-bottom:.9rem;transition:width .4s cubic-bezier(.16,1,.3,1) !important;}
+.q-card:hover .q-div{width:56px;}
+.q-card cite{font-size:var(--t-xs);color:var(--ink3);font-style:normal;letter-spacing:.1em;text-transform:uppercase;}
+
+/* ══ VALUES ══ */
+.values{background:var(--bg);}
+.val-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-top:var(--sp5);}
+.val-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-md);padding:clamp(1.5rem,3vw,1.9rem) clamp(1.25rem,2.5vw,1.6rem);position:relative;overflow:hidden;}
+.val-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:transparent;transform:scaleX(0);transition:transform .4s cubic-bezier(.16,1,.3,1) !important;}
+.val-card:hover{transform:translateY(-6px);border-color:var(--indigo);box-shadow:0 12px 28px var(--shadow);}
+.val-card:hover::before{transform:scaleX(0);}
+.val-n{font-family:'Cormorant Garamond',serif;font-size:3.5rem;font-style:italic;font-weight:300;color:var(--border);line-height:1;margin-bottom:.9rem;transition:color .4s !important;}
+.val-card:hover .val-n{color:var(--indigo-lt);}
+.val-card h3{font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.45rem;}
+.val-card p{font-size:var(--t-sm);font-weight:300;color:var(--ink2);line-height:1.7;}
+
+/* ══ CTA ══ */
+.cta-sec{background:var(--indigo);padding:var(--sp6) clamp(1.25rem,5vw,3.5rem);text-align:center;overflow:hidden;position:relative;}
+.cta-blob1{position:absolute;width:500px;height:500px;border-radius:50%;filter:blur(80px);background:rgba(217,124,82,.22);top:-150px;right:-100px;animation:blobDrift 8s ease-in-out infinite;}
+.cta-blob2{position:absolute;width:350px;height:350px;border-radius:50%;filter:blur(80px);background:rgba(255,255,255,.07);bottom:-100px;left:-80px;animation:blobDrift 10s ease-in-out infinite reverse;}
+.cta-inner{max-width:min(680px,90vw);margin:0 auto;position:relative;z-index:1;}
+.cta-eyebrow{font-size:var(--t-xs);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:1.5rem;}
+.cta-sec h2{font-family:'Cormorant Garamond',serif;font-size:var(--t-h2);font-weight:300;line-height:1.1;letter-spacing:-.025em;color:#fff;margin-bottom:.75rem;}
+.cta-sec h2 em{font-style:italic;}
+.cta-hw{font-family:'Caveat',cursive;font-size:clamp(1.2rem,2.5vw,1.5rem);color:rgba(255,255,255,.55);display:block;margin-bottom:1.75rem;transform:rotate(-1deg);}
+.cta-sec p{font-size:var(--t-md);font-weight:300;color:rgba(255,255,255,.5);line-height:1.8;margin-bottom:2.5rem;}
+.cta-form{display:flex;gap:.75rem;max-width:min(460px,90vw);margin:0 auto 1.25rem;}
+.cta-inp{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:100px;padding:1rem 1.75rem;font-family:'Karla',sans-serif;font-size:var(--t-sm);color:#fff;outline:none;transition:border-color .25s,background .25s !important;}
+.cta-inp::placeholder{color:rgba(255,255,255,.35);}
+.cta-inp:focus{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.15);}
+.btn-cta{background:#fff;color:var(--indigo);padding:1rem 2rem;border-radius:100px;font-family:'Karla',sans-serif;font-size:var(--t-sm);font-weight:500;letter-spacing:.06em;text-transform:uppercase;border:2px solid var(--indigo);cursor:pointer;white-space:nowrap;position:relative;overflow:hidden;}
+.btn-cta::before{content:'';position:absolute;inset:0;background:var(--indigo);transform:translateY(101%);border-radius:100px;transition:transform .35s cubic-bezier(.34,1.2,.64,1) !important;}
+.btn-cta:hover::before{transform:translateY(0);}
+.btn-cta:hover{color:#fff;}
+.btn-cta span{position:relative;z-index:1;}
+.cta-note{font-size:var(--t-xs);color:rgba(255,255,255,.3);}
+
+/* ══ INFO MODALS (Contact, Stories, Values, Privacy) ══ */
+.info-modal{position:fixed;inset:0;z-index:9000;background:rgba(28,22,14,.65);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.info-modal.show{display:flex;animation:fadeIn .3s cubic-bezier(.16,1,.3,1);}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.info-modal-content{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r-lg);padding:2.75rem;max-width:500px;width:90vw;position:relative;box-shadow:0 20px 80px var(--shadow);animation:slideUp .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.info-modal-close{position:absolute;top:1.25rem;right:1.25rem;background:none;border:none;font-size:1.8rem;cursor:pointer;color:var(--ink3);transition:color .2s transform .2s !important;}
+.info-modal-close:hover{color:var(--indigo);transform:rotate(90deg);}
+.info-modal-content h3{font-family:'Cormorant Garamond',serif;font-size:var(--t-h3);font-weight:300;margin-bottom:.75rem;}
+.info-item{display:flex;align-items:flex-start;gap:1.25rem;padding:1.5rem;background:var(--bg);border-radius:var(--r-md);margin-bottom:1.25rem;border:1px solid var(--border);transition:background .35s border-color .35s !important;}
+.info-item:hover{background:var(--bg2);border-color:var(--indigo-lt);}
+.info-label{font-size:var(--t-xs);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);min-width:90px;flex-shrink:0;}
+.info-link{font-size:var(--t-sm);color:var(--indigo);text-decoration:none;word-break:break-all;transition:color .2s !important;}
+.info-link:hover{color:var(--warm);}
+.info-copy{background:var(--indigo);color:#fff;border:none;padding:.5rem 1rem;border-radius:8px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .2s transform .2s !important;}
+.info-copy:hover{background:var(--indigo-lt);transform:scale(1.05);}
+.story-av{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0;}
+.story-item{display:flex;gap:1.25rem;padding:1.5rem;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border);margin-bottom:1.25rem;transition:background .35s border-color .35s !important;}
+.story-item:hover{background:var(--bg2);border-color:var(--indigo-lt);}
+.value-num{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;min-width:48px;background:var(--indigo-dim);color:var(--indigo);border-radius:12px;font-family:'Cormorant Garamond',serif;font-size:1.6rem;font-weight:300;margin-right:1.25rem;margin-bottom:auto;}
+.value-item{display:flex;gap:1.25rem;padding:1.5rem;background:var(--bg);border-radius:var(--r-md);border:1px solid var(--border);margin-bottom:1.25rem;transition:background .35s border-color .35s !important;align-items:flex-start;}
+.value-item:hover{background:var(--bg2);border-color:var(--warm);}
+.privacy-section{margin-bottom:1.75rem;}
+.privacy-section h4{font-family:'Cormorant Garamond',serif;font-size:var(--t-lg);font-weight:400;color:var(--indigo);margin-bottom:.5rem;}
+.privacy-section p{font-size:var(--t-sm);color:var(--ink2);line-height:1.75;}
+
+/* ══ FOOTER ══ */
+footer{background:var(--bg2);border-top:1px solid var(--border);padding:clamp(2rem,4vw,3rem) clamp(1.25rem,5vw,3.5rem);}
+.footer-inner{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--sp4);max-width:min(1120px,94vw);margin:0 auto;}
+.f-logo{font-family:'Cormorant Garamond',serif;font-size:clamp(1.2rem,2vw,1.4rem);font-weight:500;color:var(--ink);text-decoration:none;}
+.f-logo em{font-style:italic;color:var(--indigo);}
+.f-tagline{font-size:var(--t-xs);font-weight:300;color:var(--ink3);margin-top:.4rem;line-height:1.7;}
+.footer-col h4{font-size:var(--t-xs);font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:.85rem;}
+.footer-col a{display:block;font-size:var(--t-sm);font-weight:300;color:var(--ink2);text-decoration:none;margin-bottom:.5rem;transition:color .2s,transform .2s !important;}
+.footer-col a:hover{color:var(--ink);transform:translateX(3px);}
+.footer-bottom{max-width:min(1120px,94vw);margin:var(--sp3) auto 0;padding-top:var(--sp3);border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.footer-bottom p{font-size:var(--t-xs);color:var(--ink3);font-weight:300;}
+
+/* ══ SCROLL REVEAL ══ */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1) !important;}
+.reveal.in{opacity:1;transform:translateY(0);}
+.d1{transition-delay:.08s!important}.d2{transition-delay:.16s!important}
+.d3{transition-delay:.24s!important}.d4{transition-delay:.32s!important}.d5{transition-delay:.4s!important}
+
+/* ══ TOAST ══ */
+#toast{
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(120px);
+  background:var(--ink);color:var(--bg);
+  padding:.85rem 1.75rem;border-radius:100px;
+  font-size:var(--t-sm);font-weight:500;z-index:9500;white-space:nowrap;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important;pointer-events:none;
+}
+#toast.show{transform:translateX(-50%) translateY(0);}
+#toast.ok{background:#2d6a4f;}
+#toast.err{background:#9b2226;}
+
+/* ══ RESPONSIVE ══ */
+
+/* ≤ 480px — small phone */
+@media(max-width:480px){
+  .hero-cards .fc:nth-child(3){display:none;}
+  .what-cards{grid-template-columns:1fr;}
+  .feat-bento{grid-template-columns:1fr;}
+  .feat-card.span2{grid-column:span 1;}
+  .cta-form{flex-direction:column;}
+  .cta-inp,.btn-cta{border-radius:14px;width:100%;}
+  .val-grid{grid-template-columns:1fr 1fr;}
+  .quotes-inner{grid-template-columns:1fr;}
+  .how-grid{grid-template-columns:1fr;}
+  .what-not{grid-template-columns:1fr;}
+  .footer-inner{grid-template-columns:1fr;}
+}
+
+/* ≤ 768px — phone / large phone */
+@media(max-width:768px){
+  .nav-links{display:none;}
+  .hamburger{display:flex;}
+  .hero-cards .fc:nth-child(3){display:none;}
+  .what-intro{grid-template-columns:1fr;gap:2rem;}
+  .problem-layout{grid-template-columns:1fr;gap:2.5rem;}
+  .how-grid{grid-template-columns:1fr 1fr;}
+  .feat-bento{grid-template-columns:1fr 1fr;}
+  .feat-card.span2{grid-column:span 2;}
+  .stories-grid{grid-template-columns:1fr;}
+  .quotes-inner{grid-template-columns:1fr;}
+  .val-grid{grid-template-columns:1fr 1fr;}
+  .footer-inner{grid-template-columns:1fr 1fr;}
+  .what-cards{grid-template-columns:1fr 1fr;}
+  .what-not{grid-template-columns:1fr;}
+}
+
+/* ≤ 1024px — tablet */
+@media(max-width:1024px){
+  .feat-bento{grid-template-columns:1fr 1fr;}
+  .feat-card.span2{grid-column:span 2;}
+  .stories-grid{grid-template-columns:1fr 1fr;}
+  .val-grid{grid-template-columns:repeat(2,1fr);}
+  .footer-inner{grid-template-columns:1fr 1fr;}
+}
+
+/* ≥ 1441px — large desktop */
+@media(min-width:1441px){
+  .container{max-width:1400px;}
+}
+
+/* ≥ 2560px — TV / 4K */
+@media(min-width:2560px){
+  :root{--t-h1:9rem;--t-h2:5.5rem;--t-lg:1.5rem;--t-md:1.2rem;--t-sm:1rem;--t-xs:.85rem;}
+  .container{max-width:1800px;}
+}
+
+/* reduced motion */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important;}
+}
+</style>
+</head>
+<body>
+
+<!-- Veil -->
+<div id="page-veil"></div>
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="loader-bg-line line-1"></div>
+  <div class="loader-bg-line line-2"></div>
+  <div class="loader-bg-line line-3"></div>
+  
+  <div class="particle"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+  <div class="particle"></div>
+  
+  <div class="loader-container">
+    <div class="loader-circle">
+      <div class="circle-outer"></div>
+      <div class="circle-middle"></div>
+      <div class="circle-inner"></div>
+    </div>
+    
+    <div class="loader-text">
+      <span class="text-inner">WithMe</span>
+    </div>
+    
+    <div class="loader-tagline">
+      <span class="tagline-inner">You were never meant to go through life alone</span>
+    </div>
+    
+    <div class="loader-progress">
+      <div class="progress-bar"></div>
+    </div>
+  </div>
+</div>
+<!-- Cursor -->
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div id="cur-trail"></div>
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+<!-- Contact Modal -->
+<div id="contactModal" class="info-modal" style="display:none;">
+  <div class="info-modal-content">
+    <button class="info-modal-close" onclick="closeInfoModal('contactModal')" aria-label="Close">✕</button>
+    <h3 style="color:var(--indigo)">Get in touch</h3>
+    <div class="info-item">
+      <span class="info-label">Instagram:</span>
+      <a href="https://instagram.com/kaash.build" target="_blank" class="info-link">@kaash.build</a>
+      <button class="info-copy" onclick="copyToClipboard('@kaash.build')">copy</button>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Gmail:</span>
+      <a href="mailto:digitalshadowsstories@gmail.com" class="info-link">digitalshadowsstories@gmail.com</a>
+      <button class="info-copy" onclick="copyToClipboard('digitalshadowsstories@gmail.com')">copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stories Modal -->
+<div id="storiesModal" class="info-modal" style="display:none;">
+  <div class="info-modal-content" style="max-width:600px;">
+    <button class="info-modal-close" onclick="closeInfoModal('storiesModal')" aria-label="Close">✕</button>
+    <h3 style="color:var(--warm)">Who it's for</h3>
+    <p style="font-size:var(--t-sm);color:var(--ink2);margin-bottom:1.5rem;line-height:1.7;">Anyone who's ever felt invisible in a full room. Here are three people going through it right now.</p>
+    <div class="story-item">
+      <div class="story-av" style="background:#e8eaf6;color:#3949ab">SR</div>
+      <div style="flex:1;">
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);">Sana, 29</h4>
+        <p style="font-size:var(--t-xs);color:var(--ink3);margin-bottom:.5rem;">Moved cities for work · Mumbai → Bengaluru</p>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">Has 800 Instagram followers and nobody to call on a bad day. Goes to the gym, to work, home. Repeat. Craves depth — doesn't know where to find it.</p>
+        <span style="display:inline-block;margin-top:.6rem;font-size:11px;background:var(--indigo-dim);color:var(--indigo);padding:4px 12px;border-radius:100px;">going through: new city</span>
+      </div>
+    </div>
+    <div class="story-item">
+      <div class="story-av" style="background:#e0f2f1;color:#00695c">RK</div>
+      <div style="flex:1;">
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);">Ravi, 54</h4>
+        <p style="font-size:var(--t-xs);color:var(--ink3);margin-bottom:.5rem;">Empty nester · Pune</p>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">The kids grew up. The house is quiet in a way it wasn't before. Has neighbors, a wife who travels, and a calendar with nothing that matters to him.</p>
+        <span style="display:inline-block;margin-top:.6rem;font-size:11px;background:var(--indigo-dim);color:var(--indigo);padding:4px 12px;border-radius:100px;">going through: starting over</span>
+      </div>
+    </div>
+    <div class="story-item">
+      <div class="story-av" style="background:#fff3e0;color:#e65100">AN</div>
+      <div style="flex:1;">
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);">Ayesha, 22</h4>
+        <p style="font-size:var(--t-xs);color:var(--ink3);margin-bottom:.5rem;">First year in college · Jaipur → Delhi</p>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">Everyone looks like they belong. She doesn't. Group chats are always busy but she's never seen in any of them. Smiles. Goes home. Feels alone.</p>
+        <span style="display:inline-block;margin-top:.6rem;font-size:11px;background:var(--indigo-dim);color:var(--indigo);padding:4px 12px;border-radius:100px;">going through: finding herself</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Values Modal -->
+<div id="valuesModal" class="info-modal" style="display:none;">
+  <div class="info-modal-content" style="max-width:650px;">
+    <button class="info-modal-close" onclick="closeInfoModal('valuesModal')" aria-label="Close">✕</button>
+    <h3 style="color:var(--indigo)">What we believe</h3>
+    <p style="font-size:var(--t-sm);color:var(--ink2);margin-bottom:1.75rem;line-height:1.7;">Four things we'll never compromise on.</p>
+    <div class="value-item">
+      <span class="value-num">1</span>
+      <div>
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.4rem;">Presence over popularity</h4>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">One person who truly shows up is worth a thousand who scroll past.</p>
+      </div>
+    </div>
+    <div class="value-item">
+      <span class="value-num">2</span>
+      <div>
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.4rem;">Honesty over performance</h4>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">No highlight reels. Real life, real feelings, real people. Always.</p>
+      </div>
+    </div>
+    <div class="value-item">
+      <span class="value-num">3</span>
+      <div>
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.4rem;">Slowness as a feature</h4>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">Good relationships aren't built in swipes. We take it at a human pace.</p>
+      </div>
+    </div>
+    <div class="value-item">
+      <span class="value-num">4</span>
+      <div>
+        <h4 style="font-size:var(--t-md);font-weight:500;color:var(--ink);margin-bottom:.4rem;">You belong here</h4>
+        <p style="font-size:var(--t-sm);color:var(--ink2);line-height:1.6;">Loneliness lies and says you're the only one. WithMe proves it wrong every day.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Privacy Modal -->
+<div id="privacyModal" class="info-modal" style="display:none;">
+  <div class="info-modal-content" style="max-width:700px;max-height:80vh;overflow-y:auto;">
+    <button class="info-modal-close" onclick="closeInfoModal('privacyModal')" aria-label="Close">✕</button>
+    <h3 style="color:var(--indigo)">Privacy Policy</h3>
+    <p style="font-size:var(--t-xs);color:var(--ink3);margin-bottom:1.5rem;">Last updated: May 2026</p>
+    
+    <div class="privacy-section">
+      <h4>1. Data We Collect</h4>
+      <p>When you join WithMe, we collect: your name, email, photo (optional), and the feeling you're going through. Nothing else. No location tracking. No cookies for ads.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>2. How We Use Your Data</h4>
+      <p>We use your information to: match you with people going through the same thing, send you daily prompts, and keep your connections warm. That's it. We never sell your data.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>3. Who Sees Your Data</h4>
+      <p>Only the people you're matched with see your name, feeling, and messages. Your buddy sees your answers. Your circle sees your messages. Nobody else. Ever.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>4. How We Protect It</h4>
+      <p>All messages are encrypted in transit. Your account is secured with Firebase Auth. We use industry-standard security. If there's ever a breach, you'll know within 24 hours.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>5. Your Rights</h4>
+      <p>You can change your feeling anytime. You can export all your data. You can delete your account and all your messages — permanently, instantly. GDPR compliant. No questions asked.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>6. Third Parties</h4>
+      <p>We use Google Firebase for hosting and authentication. We do not share your data with marketing companies, data brokers, or anyone else. Period.</p>
+    </div>
+    
+    <div class="privacy-section">
+      <h4>7. Contact Us</h4>
+      <p style="margin-bottom:.5rem;">Questions about privacy? Reach out:</p>
+      <p style="font-size:var(--t-sm);color:var(--indigo);">digitalshadowsstories@gmail.com</p>
+    </div>
+  </div>
+</div>
+
+<!-- Mobile drawer -->
+<div class="mobile-drawer" id="drawer" role="dialog" aria-label="Navigation menu" aria-modal="true">
+  <button class="drawer-close" id="drawerClose" aria-label="Close menu">✕</button>
+  <a href="#what" onclick="closeDrawer()">What is WithMe</a>
+  <a href="#how" onclick="closeDrawer()">How it works</a>
+  <a href="#features" onclick="closeDrawer()">Features</a>
+  <a href="#stories" onclick="closeDrawer()">Stories</a>
+  <a href="#values" onclick="closeDrawer()">Values</a>
+  <a href="#join" onclick="closeDrawer()" style="color:var(--indigo)">Join waitlist →</a>
+</div>
+
+<!-- NAV -->
+<nav id="nav" role="navigation" aria-label="Main navigation">
+  <a href="#" class="nav-logo" aria-label="WithMe home">
+    <svg viewBox="0 0 30 30" fill="none" aria-hidden="true">
+      <circle cx="10" cy="14" r="6.5" fill="var(--indigo)" opacity=".85"/>
+      <circle cx="20" cy="14" r="6.5" fill="var(--indigo-lt)" opacity=".65"/>
+      <ellipse cx="15" cy="22.5" rx="8.5" ry="4" fill="var(--indigo)" opacity=".3"/>
+    </svg>
+    with<em>me</em>
+  </a>
+  <div class="nav-right">
+    <div class="nav-links">
+      <a href="#what">What is WithMe</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#stories">Stories</a>
+      <a href="#values">Values</a>
+    </div>
+    <button class="hamburger" id="hamburger" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <a href="#join" class="nav-cta"><span>Join waitlist</span></a>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="hero" aria-label="Hero">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+
+  <div class="hero-eyebrow">
+    <span class="eyebrow-dot"></span>Real human connection<span class="eyebrow-dot"></span>
+  </div>
+
+  <h1>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.3s">You</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.38s"> were</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.46s"> never</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.54s"> meant</span></span>
+    <br>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.62s">to</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.7s"> go</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.78s"> through</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.86s"> life</span></span>
+    <span class="word-reveal"><span class="word-inner" style="animation-delay:.94s"><em> alone</em></span></span>
+  </h1>
+
+  <p class="hero-annot">← yes, we mean you ✦</p>
+  <p class="hero-sub">WithMe matches you with one real person and a circle of five — built around what you're actually going through, not what you pretend is fine.</p>
+
+  <div class="hero-actions">
+    <a href="#join" class="btn-main"><span>Find my people</span></a>
+    <a href="#what" class="btn-ghost">What is WithMe? →</a>
+  </div>
+
+  <div class="hero-cards" aria-label="Sample connections">
+    <div class="fc" data-label="Live now">
+      <div class="fc-head">
+        <div class="fc-av" style="background:#e8eaf6;color:#3949ab">SR</div>
+        <span class="fc-name">Sana</span>
+        <span class="fc-dot"></span>
+        <span class="fc-ago">now</span>
+      </div>
+      <div class="fc-prompt">today's prompt ✦</div>
+      <p class="fc-msg">"I finally admitted I'm lonely. First honest thing in months."</p>
+    </div>
+    <div class="fc" data-label="Day 14">
+      <div class="fc-head">
+        <div class="fc-av" style="background:#e0f2f1;color:#00695c">RK</div>
+        <span class="fc-name">Ravi</span>
+        <span class="fc-dot"></span>
+        <span class="fc-ago">2m</span>
+      </div>
+      <div class="fc-prompt">I'm here ✦</div>
+      <p class="fc-msg">"Two words. 'I'm here.' First time this week I didn't feel alone."</p>
+    </div>
+    <div class="fc" data-label="Circle of 5">
+      <div class="fc-head">
+        <div class="fc-av" style="background:#fff3e0;color:#e65100">AN</div>
+        <span class="fc-name">Ayesha</span>
+        <span class="fc-dot"></span>
+        <span class="fc-ago">5m</span>
+      </div>
+      <div class="fc-prompt">circle check-in ✦</div>
+      <p class="fc-msg">"Third week with my circle. I looked forward to it. That's new."</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MARQUEE ══ -->
+<div class="mq-strip" aria-hidden="true">
+  <div class="mq-track">
+    <span class="mq-item">presence over popularity</span>
+    <span class="mq-item">one real person</span>
+    <span class="mq-item">daily check-in ritual</span>
+    <span class="mq-item">connection warmth</span>
+    <span class="mq-item">circle of five</span>
+    <span class="mq-item">graceful endings</span>
+    <span class="mq-item">welcome ritual</span>
+    <span class="mq-item">feeling-based matching</span>
+    <span class="mq-item">presence over popularity</span>
+    <span class="mq-item">one real person</span>
+    <span class="mq-item">daily check-in ritual</span>
+    <span class="mq-item">connection warmth</span>
+    <span class="mq-item">circle of five</span>
+    <span class="mq-item">graceful endings</span>
+    <span class="mq-item">welcome ritual</span>
+    <span class="mq-item">feeling-based matching</span>
+  </div>
+</div>
+
+<!-- ══ WHAT IS WITHME ══ -->
+<section class="what" id="what">
+  <div class="container">
+    <div class="what-intro">
+      <div class="reveal">
+        <div class="s-label">What is WithMe</div>
+        <h2 class="what-big">A platform that<br>fights <em>loneliness</em><br>the <strong>human way</strong></h2>
+      </div>
+      <div class="reveal d1">
+        <div class="what-annot">not another social app →</div>
+        <p class="s-sub">WithMe is not Instagram. Not a dating app. Not a group chat that nobody uses.</p>
+        <br>
+        <p class="s-sub">It is a quiet, structured place where you get matched with <strong style="font-weight:500">one real person</strong> going through the same thing as you — and a <strong style="font-weight:500">small circle of five</strong> people who actually show up.</p>
+        <br>
+        <p class="s-sub" style="color:var(--indigo);font-style:italic">"WithMe doesn't find you friends. It finds you people."</p>
+      </div>
+    </div>
+
+    <div class="what-cards">
+      <div class="what-card reveal d1">
+        <span class="what-icon">🤝</span>
+        <h3>One buddy</h3>
+        <p>Matched to one person going through the same thing. Daily prompts. Real conversation. The "I'm here" button for when you have no words.</p>
+      </div>
+      <div class="what-card reveal d2">
+        <span class="what-icon">🔥</span>
+        <h3>A circle of five</h3>
+        <p>A small group — exactly five people, never more. Built around one shared feeling. Small enough that silence is noticed. Structured enough nobody freezes.</p>
+      </div>
+      <div class="what-card reveal d3">
+        <span class="what-icon">✦</span>
+        <h3>A warmth meter</h3>
+        <p>A score that shows how alive your connection is. Rises when you show up. Cools when you go quiet. Gentle accountability — not pressure.</p>
+      </div>
+    </div>
+
+    <div class="what-not reveal" style="margin-top:1.25rem">
+      <div>
+        <h3 class="not-title">What WithMe is <em>not</em></h3>
+      </div>
+      <div>
+        <div class="not-list">
+          <div class="not-item"><span class="not-x">✕</span><span>Not a social feed — no posts, no scrolling</span></div>
+          <div class="not-item"><span class="not-x">✕</span><span>Not a dating app — romantic connections are not the goal</span></div>
+          <div class="not-item"><span class="not-x">✕</span><span>Not a group chat — no 50-person rooms where nobody talks</span></div>
+          <div class="not-item"><span class="not-x">✕</span><span>Not another notification machine — slow and gentle by design</span></div>
+          <div class="not-item"><span class="not-check">✓</span><span>Just two people, or five, showing up for each other — one honest day at a time</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ PROBLEM ══ -->
+<section class="problem" id="problem">
+  <div class="container">
+    <div class="problem-layout">
+      <div class="reveal">
+        <p class="prob-annot">the uncomfortable truth →</p>
+        <div class="s-label">The problem</div>
+        <h2 class="s-title">More tools to connect.<br>More <em>alone</em> than ever.</h2>
+        <p class="s-sub" style="margin-top:1.25rem">Social media gives you reach. WithMe gives you depth. One was never designed to make you feel seen.</p>
+      </div>
+      <div class="prob-cards">
+        <div class="prob-card reveal d1">
+          <div class="prob-n">1</div>
+          <div class="prob-body">
+            <h3>Followers ≠ friends</h3>
+            <p>10,000 followers and nobody to call on a bad Tuesday. Reach is not the same as presence.</p>
+          </div>
+        </div>
+        <div class="prob-card reveal d2">
+          <div class="prob-n">2</div>
+          <div class="prob-body">
+            <h3>First connections die at "hi"</h3>
+            <p>Not because you're bad at this — because there's no structure to make a stranger feel real.</p>
+          </div>
+        </div>
+        <div class="prob-card reveal d3">
+          <div class="prob-n">3</div>
+          <div class="prob-body">
+            <h3>Connection fades without a signal</h3>
+            <p>One week goes quiet. Becomes a month. Then it's too awkward to reach back out.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ HOW IT WORKS ══ -->
+<section class="how" id="how">
+  <div class="container">
+    <div class="reveal" style="text-align:center;max-width:600px;margin:0 auto">
+      <div class="s-label" style="justify-content:center">How it works</div>
+      <h2 class="s-title">From stranger to<br>someone who <em>shows up</em></h2>
+    </div>
+    <div class="how-grid">
+      <div class="how-step reveal d1">
+        <div class="step-n">1</div>
+        <div class="step-tag">Matching</div>
+        <h3>Tell us what you're going through</h3>
+        <p>Not hobbies. What's actually hard right now. Matched by emotional state — shared struggle bonds deeper than shared interests.</p>
+      </div>
+      <div class="how-step reveal d2">
+        <div class="step-n">2</div>
+        <div class="step-tag">Ritual</div>
+        <h3>Complete the welcome ritual</h3>
+        <p>Three honest questions. Both answer before chatting. Ice is broken before you say hello.</p>
+      </div>
+      <div class="how-step reveal d3">
+        <div class="step-n">3</div>
+        <div class="step-tag">Daily</div>
+        <h3>One shared prompt each morning</h3>
+        <p>Both answer the same question. A ritual, not homework. Connection that doesn't feel like effort.</p>
+      </div>
+      <div class="how-step reveal d4">
+        <div class="step-n">4</div>
+        <div class="step-tag">Circle</div>
+        <h3>Join a circle of exactly five</h3>
+        <p>Small enough silence is noticed. Structured enough nobody freezes. Rotating host keeps it alive.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FEATURES ══ -->
+<section class="features" id="features">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:end;margin-bottom:0" class="reveal">
+      <div>
+        <div class="s-label">7 features</div>
+        <h2 class="s-title">Every feature<br><em>earns</em> its place</h2>
+      </div>
+      <p class="s-sub">Nothing here is decorative. Each one fixes a specific moment where loneliness wins.</p>
+    </div>
+    <div class="feat-bento">
+      <div class="feat-card reveal d1">
+        <span class="feat-icon">🚪</span>
+        <div class="feat-tag" style="background:var(--indigo-dim);color:var(--indigo)">Most critical</div>
+        <h3>The welcome ritual</h3>
+        <p>Three honest questions. Both answer before the first message. You already know each other before you say hello.</p>
+        <div class="feat-hw">no more awkward "hi" ✦</div>
+      </div>
+      <div class="feat-card reveal d2">
+        <span class="feat-icon">🧠</span>
+        <div class="feat-tag" style="background:var(--warm-dim);color:var(--warm)">Smarter matching</div>
+        <h3>Feeling-based matching</h3>
+        <p>Matched by what you're going through — not hobbies. Shared struggle creates faster, deeper bonds.</p>
+      </div>
+      <div class="feat-card reveal d3">
+        <span class="feat-icon">✍️</span>
+        <div class="feat-tag" style="background:var(--indigo-dim);color:var(--indigo)">Daily ritual</div>
+        <h3>One prompt a day</h3>
+        <p>One shared question every morning. Both answer it, then react. Connection without effort.</p>
+      </div>
+      <div class="feat-card dark span2 reveal d1">
+        <span class="feat-icon">🔥</span>
+        <div class="feat-tag" style="background:rgba(138,153,212,.15);color:var(--indigo-lt)">The heartbeat</div>
+        <h3>Connection warmth meter</h3>
+        <p>A warmth score visible to both people. Rises when you show up — prompt answered, "I'm here" sent, circle joined. Cools when you go quiet. Not a judge. Just a mirror.</p>
+        <div class="feat-quote" style="border-color:rgba(138,153,212,.35)">"We were at 31% and I didn't want to lose it. So I reached out. That's the thing — it made me."</div>
+      </div>
+      <div class="feat-card warm reveal d2">
+        <span class="feat-icon">🤍</span>
+        <div class="feat-tag" style="background:rgba(217,124,82,.18);color:var(--warm)">Low effort, high meaning</div>
+        <h3>The "I'm here" button</h3>
+        <p>One tap. A quiet signal: "I'm thinking of you." No words needed. Presence without pressure.</p>
+      </div>
+      <div class="feat-card reveal d3">
+        <span class="feat-icon">🏕️</span>
+        <div class="feat-tag" style="background:var(--indigo-dim);color:var(--indigo)">Small is powerful</div>
+        <h3>Circles of exactly 5</h3>
+        <p>Groups capped at five, built around one shared feeling. Small enough silence is noticed.</p>
+      </div>
+      <div class="feat-card span2 reveal d1" style="display:flex;gap:2.5rem;align-items:center;flex-wrap:wrap;">
+        <div style="flex:1;min-width:180px">
+          <span class="feat-icon">🚪</span>
+          <div class="feat-tag" style="background:var(--bg3);color:var(--ink2)">Often forgotten</div>
+          <h3>Graceful endings</h3>
+          <p>After two weeks, either can close the chapter. The other gets a kind note — no blame. Safety to leave = willingness to try.</p>
+        </div>
+        <div style="flex:1;min-width:180px;padding-left:2rem;border-left:1px solid var(--border)">
+          <p style="font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;color:var(--ink);line-height:1.65;margin-bottom:.75rem">"This connection ran its course.<br>That's okay. You were seen here."</p>
+          <p style="font-size:var(--t-xs);color:var(--ink3)">— what your buddy receives</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ STORIES ══ -->
+<section class="stories" id="stories">
+  <div class="container">
+    <div class="reveal">
+      <div class="s-label">Who it's for</div>
+      <h2 class="s-title">Anyone who's ever felt<br><em>invisible</em> in a full room</h2>
+    </div>
+    <div class="stories-grid">
+      <div class="story-card reveal d1">
+        <div class="story-av" style="background:#e8eaf6;color:#3949ab">SR</div>
+        <h3>Sana, 29</h3>
+        <div class="story-sub">Moved cities for work · Mumbai → Bengaluru</div>
+        <p>Has 800 Instagram followers and nobody to call on a bad day. Goes to the gym, to work, home. Repeat. Craves depth — doesn't know where to find it.</p>
+        <div class="story-tag">going through: new city</div>
+      </div>
+      <div class="story-card reveal d2">
+        <div class="story-av" style="background:#e0f2f1;color:#00695c">RK</div>
+        <h3>Ravi, 54</h3>
+        <div class="story-sub">Empty nester · Pune</div>
+        <p>The kids grew up. The house is quiet in a way it wasn't before. Has neighbors, a wife who travels, and a calendar with nothing that matters to him.</p>
+        <div class="story-tag">going through: starting over</div>
+      </div>
+      <div class="story-card reveal d3">
+        <div class="story-av" style="background:#fff3e0;color:#e65100">AN</div>
+        <h3>Ayesha, 22</h3>
+        <div class="story-sub">First year in college · Jaipur → Delhi</div>
+        <p>Everyone looks like they belong. She doesn't. Group chats are always busy but she's never seen in any of them. Smiles. Goes home. Feels alone.</p>
+        <div class="story-tag">going through: finding herself</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ QUOTES ══ -->
+<section class="quotes-band">
+  <div class="container">
+    <div class="quotes-inner">
+      <div class="q-card reveal d1">
+        <div class="q-mark">"</div>
+        <blockquote>You don't need to have it figured out. You just need one person who gets it.</blockquote>
+        <div class="q-div"></div>
+        <cite>Warm · honest · no performance required</cite>
+      </div>
+      <div class="q-card reveal d2">
+        <div class="q-mark">"</div>
+        <blockquote>Connection isn't complicated. We just forgot what it feels like.</blockquote>
+        <div class="q-div"></div>
+        <cite>Simple · grounded · human</cite>
+      </div>
+      <div class="q-card reveal d3">
+        <div class="q-mark">"</div>
+        <blockquote>WithMe doesn't find you friends. It finds you people.</blockquote>
+        <div class="q-div"></div>
+        <cite>Specific · real · no empty promises</cite>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ VALUES ══ -->
+<section class="values" id="values">
+  <div class="container">
+    <div class="reveal">
+      <div class="s-label">What we believe</div>
+      <h2 class="s-title">Four things we'll<br>never <em>compromise</em> on</h2>
+    </div>
+    <div class="val-grid">
+      <div class="val-card reveal d1">
+        <div class="val-n">1</div>
+        <h3>Presence over popularity</h3>
+        <p>One person who truly shows up is worth a thousand who scroll past.</p>
+      </div>
+      <div class="val-card reveal d2">
+        <div class="val-n">2</div>
+        <h3>Honesty over performance</h3>
+        <p>No highlight reels. Real life, real feelings, real people. Always.</p>
+      </div>
+      <div class="val-card reveal d3">
+        <div class="val-n">3</div>
+        <h3>Slowness as a feature</h3>
+        <p>Good relationships aren't built in swipes. We take it at a human pace.</p>
+      </div>
+      <div class="val-card reveal d4">
+        <div class="val-n">4</div>
+        <h3>You belong here</h3>
+        <p>Loneliness lies and says you're the only one. WithMe proves it wrong every day.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA ══ -->
+<section class="cta-sec" id="join">
+  <div class="cta-blob1"></div>
+  <div class="cta-blob2"></div>
+  <div class="cta-inner reveal">
+    <p class="cta-eyebrow">Ready when you are</p>
+    <h2>Find your <em>people.</em><br>Really.</h2>
+    <span class="cta-hw">← it starts with one email</span>
+    <p>Join the waitlist. We're rolling out slowly — real connection shouldn't be rushed. One honest email when we're ready for you.</p>
+    <div class="cta-form">
+      <input class="cta-inp" type="email" id="emailInput" placeholder="your@email.com" autocomplete="email">
+      <button class="btn-cta" id="joinBtn"><span>I'm in</span></button>
+    </div>
+    <p class="cta-note" id="ctaNote">No spam. No newsletters. Just one email when it's time.</p>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <a href="#" class="f-logo">with<em>me</em></a>
+      <p class="f-tagline">You were never meant to go through life alone.<br>© 2026 WithMe · Made with care</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="#what">What is WithMe</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#join">Join waitlist</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#" onclick="showStoriesModal(event)" style="cursor:pointer;">Stories</a>
+      <a href="#" onclick="showValuesModal(event)" style="cursor:pointer;">Values</a>
+      <a href="#" onclick="showContactModal(event)" style="cursor:pointer;">Contact us</a>
+      <a href="#" onclick="showPrivacyModal(event)" style="cursor:pointer;">Privacy</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>Built to fight loneliness, one real connection at a time.</p>
+    <p>presence · honesty · slowness · belonging</p>
+  </div>
+</footer>
+
+<script>
+// ══ CURSOR ══
+(function(){
+  const isMobile = ()=>window.matchMedia('(hover:none)').matches;
+  if(isMobile()) return;
+  const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring'),trail=document.getElementById('cur-trail');
+  let mx=-100,my=-100,rx=-100,ry=-100,tx=-100,ty=-100;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;},{passive:true});
+  (function loop(){
+    cur.style.transform=`translate3d(${mx-6}px,${my-6}px,0)`;
+    rx+=(mx-rx)*.1; ry+=(my-ry)*.1;
+    ring.style.transform=`translate3d(${rx-20}px,${ry-20}px,0)`;
+    tx+=(mx-tx)*.055; ty+=(my-ty)*.055;
+    trail.style.transform=`translate3d(${tx-2.5}px,${ty-2.5}px,0)`;
+    requestAnimationFrame(loop);
+  })();
+  const targets='a,button,.feat-card,.story-card,.val-card,.prob-card,.fc,.what-card,.how-step';
+  document.addEventListener('mouseover',e=>{
+    if(!e.target.closest(targets)) return;
+    cur.style.width='22px';cur.style.height='22px';
+    ring.style.width='56px';ring.style.height='56px';ring.style.opacity='.55';
+  });
+  document.addEventListener('mouseout',e=>{
+    if(!e.relatedTarget?.closest(targets)){
+      cur.style.width='12px';cur.style.height='12px';
+      ring.style.width='40px';ring.style.height='40px';ring.style.opacity='.3';
+    }
+  });
+  document.addEventListener('click',()=>{
+    cur.animate([{transform:cur.style.transform+' scale(1.8)'},{transform:cur.style.transform}],{duration:200});
+  });
+})();
+
+// ══ NAV SCROLL ══
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>nav.classList.toggle('scrolled',window.scrollY>50),{passive:true});
+
+// ══ HAMBURGER ══
+const ham=document.getElementById('hamburger');
+const drawer=document.getElementById('drawer');
+function closeDrawer(){ham.classList.remove('open');drawer.classList.remove('open');ham.setAttribute('aria-expanded','false');document.body.style.overflow='';}
+ham.addEventListener('click',()=>{
+  const open=ham.classList.toggle('open');
+  drawer.classList.toggle('open',open);
+  ham.setAttribute('aria-expanded',open);
+  document.body.style.overflow=open?'hidden':'';
+});
+document.getElementById('drawerClose').addEventListener('click',closeDrawer);
+drawer.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer();});
+
+// ══ SCROLL REVEAL ══
+new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');}});
+},{threshold:.1,rootMargin:'0px 0px -40px 0px'})
+.observe=((obs)=>{document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));return obs.observe.bind(obs);})(new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');})},{threshold:.1,rootMargin:'0px 0px -40px 0px'}));
+
+(function initReveal(){
+  const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});},{threshold:.1,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+})();
+
+// ══ MAGNETIC BUTTONS ══
+if(!window.matchMedia('(hover:none)').matches){
+  document.querySelectorAll('.btn-main,.btn-cta,.nav-cta').forEach(btn=>{
+    btn.addEventListener('mousemove',e=>{
+      const r=btn.getBoundingClientRect();
+      btn.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.22}px,${(e.clientY-r.top-r.height/2)*.22}px)`;
+    });
+    btn.addEventListener('mouseleave',()=>btn.style.transform='');
+  });
+}
+
+// ══ PARALLAX BLOBS ══
+window.addEventListener('scroll',()=>{
+  const y=window.scrollY;
+  document.querySelector('.blob1').style.transform=`translateY(${y*.1}px)`;
+  document.querySelector('.blob2').style.transform=`translateY(${-y*.07}px)`;
+},{passive:true});
+
+// ══ TOAST ══
+function toast(msg,type='',duration=3500){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=type;
+  requestAnimationFrame(()=>t.classList.add('show'));
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),duration);
+}
+
+// ══ FIREBASE WAITLIST ══
+(function(){
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db=firebase.firestore();
+    const btn=document.getElementById('joinBtn');
+    const inp=document.getElementById('emailInput');
+    const note=document.getElementById('ctaNote');
+
+    async function handleJoin(){
+      const email=inp.value.trim();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        inp.style.borderColor='rgba(232,149,109,.7)';
+        setTimeout(()=>inp.style.borderColor='',2000);
+        toast('Please enter a valid email address.','err');
+        return;
+      }
+      btn.disabled=true;
+      inp.disabled=true;
+      note.textContent='Saving your spot…';
+      try{
+        await db.collection('waitlist').add({
+          email,
+          createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+          source:window.location.href,
+        });
+        inp.value='';
+        inp.placeholder='✓ You\'re on the list!';
+        inp.style.borderColor='rgba(255,255,255,.5)';
+        note.textContent='Welcome. One honest email when it\'s time. 🤍';
+        toast('✓ You\'re on the list!','ok');
+      }catch(err){
+        console.error(err);
+        note.textContent='Something went wrong — try again.';
+        toast('Something went wrong. Please try again.','err');
+        btn.disabled=false;inp.disabled=false;
+      }
+    }
+
+    btn.addEventListener('click',handleJoin);
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();handleJoin();}});
+  }catch(e){
+    // Firebase not configured — fail silently in preview
+    console.warn('Firebase not configured:',e.message);
+    document.getElementById('joinBtn').addEventListener('click',()=>{
+      toast('Firebase not connected yet — add firebase-config.js','err');
+    });
+  }
+})();
+
+// ══ INFO MODALS (Contact, Stories, Values, Privacy) ══
+function showInfoModal(modalId,e){
+  if(e)e.preventDefault();
+  const modal=document.getElementById(modalId);
+  modal.style.display='flex';
+  requestAnimationFrame(()=>modal.classList.add('show'));
+  document.body.style.overflow='hidden';
+}
+function closeInfoModal(modalId){
+  const modal=document.getElementById(modalId);
+  modal.classList.remove('show');
+  setTimeout(()=>modal.style.display='none',300);
+  document.body.style.overflow='';
+}
+function showContactModal(e){showInfoModal('contactModal',e);}
+function showStoriesModal(e){showInfoModal('storiesModal',e);}
+function showValuesModal(e){showInfoModal('valuesModal',e);}
+function showPrivacyModal(e){showInfoModal('privacyModal',e);}
+
+// Close modal on background click
+document.addEventListener('click',e=>{
+  const modals=['contactModal','storiesModal','valuesModal','privacyModal'];
+  modals.forEach(modalId=>{
+    const modal=document.getElementById(modalId);
+    if(e.target===modal)closeInfoModal(modalId);
+  });
+});
+
+// Close on Escape
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    const modals=['contactModal','storiesModal','valuesModal','privacyModal'];
+    modals.forEach(modalId=>{
+      const modal=document.getElementById(modalId);
+      if(modal?.style.display==='flex')closeInfoModal(modalId);
+    });
+  }
+});
+
+function copyToClipboard(text){
+  navigator.clipboard.writeText(text).then(()=>{
+    toast('✓ Copied!','ok',2000);
+  }).catch(()=>{
+    toast('Failed to copy','err');
+  });
+}
+</script>
+</body>
+</html>

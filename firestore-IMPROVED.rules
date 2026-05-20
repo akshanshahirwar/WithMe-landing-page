@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── WAITLIST COLLECTION ──
+    // Anyone can add their own email, nobody can read others
+    match /waitlist/{docId} {
+      // CREATE: Allow new entries with strict validation
+      allow create: if 
+        // Validate all required fields are present
+        request.resource.data.keys().hasOnly(['email','createdAt','source'])
+        
+        // Email validation
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$')
+        
+        // Source validation (URL)
+        && request.resource.data.source is string
+        && request.resource.data.source.size() > 0
+        && request.resource.data.source.size() <= 2048
+        
+        // Timestamp validation
+        && request.resource.data.createdAt is timestamp
+        && request.time == request.resource.data.createdAt;
+      
+      // READ: Deny all reads (privacy protection)
+      allow read: if false;
+      
+      // UPDATE: Deny all updates (immutable records)
+      allow update: if false;
+      
+      // DELETE: Deny all deletes (audit trail)
+      allow delete: if false;
+    }
+
+    // ── CATCH-ALL RULE ──
+    // Everything else is locked down
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

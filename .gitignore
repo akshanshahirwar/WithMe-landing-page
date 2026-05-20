@@ -1,0 +1,2 @@
+# Ignore local Firebase config so API keys aren't committed accidentally
+firebase-config.js
